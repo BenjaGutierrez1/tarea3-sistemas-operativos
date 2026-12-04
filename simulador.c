@@ -81,7 +81,7 @@ static int leer_entero(const char *pregunta, long long *resultado) {
 
 static int configurar(Simulador *s) {
     long long disco_mb, bloque_kb, metodo, minimo, maximo;
-    printf("=== SIMULADOR DE ASIGNACION DE ARCHIVOS ===\n\n");
+    printf("SImulador de asignacion de archivos\n\n");
     if (!leer_entero("Tamano del disco (MB): ", &disco_mb) ||
         !leer_entero("Tamano de cada bloque (KB): ", &bloque_kb) ||
         !leer_entero("Metodo (1=Contigua, 2=Enlazada, 3=Indexada): ", &metodo) ||
@@ -133,7 +133,6 @@ static int configurar(Simulador *s) {
 
 static size_t tamano_aleatorio_kb(const Simulador *s) {
     size_t rango = s->max_kb - s->min_kb + 1;
-    /* Para rangos habituales de tareas, rand() resulta suficiente. */
     return s->min_kb + ((size_t)rand() % rango);
 }
 
@@ -194,17 +193,17 @@ static int crear_archivo(Simulador *s, unsigned segundo) {
     size_t total = datos + indices;
     size_t libres = contar_libres(s);
     if (libres < total) {
-        printf("\n[%us] FIN: no hay espacio suficiente para un archivo de %zu KB.\n", segundo, kb);
+        printf("\n[%us] Fin: no hay espacio suficiente para un archivo de %zu KB.\n", segundo, kb);
         return 0;
     }
     size_t inicio = 0;
     if (s->metodo == 1 && !buscar_contiguos(s, total, &inicio)) {
-        printf("\n[%us] FIN: fragmentacion externa impide guardar %zu bloques contiguos.\n",
+        printf("\n[%us] Fin: fragmentacion externa impide guardar %zu bloques contiguos.\n",
                segundo, total);
         return 0;
     }
     if (s->cantidad_archivos >= (size_t)INT_MAX || !asegurar_capacidad_archivos(s)) {
-        printf("\n[%us] FIN: no se pudo ampliar la tabla de archivos.\n", segundo);
+        printf("\n[%us] Fin: no se pudo ampliar la tabla de archivos.\n", segundo);
         return 0;
     }
     size_t *bloques_datos = malloc(datos * sizeof(size_t));
@@ -212,7 +211,7 @@ static int crear_archivo(Simulador *s, unsigned segundo) {
     if (bloques_datos == NULL || (indices && bloques_indice == NULL)) {
         free(bloques_datos);
         free(bloques_indice);
-        printf("\n[%us] FIN: memoria insuficiente para administrar el archivo.\n", segundo);
+        printf("\n[%us] Fin: memoria insuficiente para administrar el archivo.\n", segundo);
         return 0;
     }
     int id = (int)s->cantidad_archivos + 1;
@@ -241,7 +240,7 @@ static int crear_archivo(Simulador *s, unsigned segundo) {
     Archivo archivo = {id, tam_bytes, datos, indices, bloques_datos, bloques_indice, 1};
     s->archivos[s->cantidad_archivos++] = archivo;
     s->activos++;
-    printf("\n[%us] CREADO archivo %d (%zu KB): %zu bloques datos, %zu indices.\n",
+    printf("\n[%us] Creado archivo %d (%zu KB): %zu bloques datos, %zu indices.\n",
            segundo, id, kb, datos, indices);
     if (s->metodo == 2) {
         printf("  Cadena de bloques: ");
@@ -280,10 +279,10 @@ static Archivo *archivo_aleatorio(Simulador *s) {
 static void eliminar_archivo(Simulador *s, unsigned segundo) {
     Archivo *a = archivo_aleatorio(s);
     if (a == NULL) {
-        printf("\n[%us] ELIMINACION: no hay archivos activos.\n", segundo);
+        printf("\n[%us] Eliminacion: no hay archivos activos.\n", segundo);
         return;
     }
-    printf("\n[%us] ELIMINADO archivo %d: libera %zu bloques de datos y %zu indices.\n",
+    printf("\n[%us] Eliminado archivo %d: libera %zu bloques de datos y %zu indices.\n",
            segundo, a->id, a->datos, a->indices);
     for (size_t i = 0; i < a->datos; i++) {
         s->disco[a->bloques_datos[i]] = 0;
@@ -303,7 +302,7 @@ static void eliminar_archivo(Simulador *s, unsigned segundo) {
 static void acceder_archivo(Simulador *s, unsigned segundo) {
     Archivo *a = archivo_aleatorio(s);
     if (a == NULL) {
-        printf("\n[%us] ACCESO: no hay archivos activos.\n", segundo);
+        printf("\n[%us] Acceso: no hay archivos activos.\n", segundo);
         return;
     }
     size_t util = s->tam_bloque - (s->metodo == 2 ? PUNTERO_BYTES : 0);
@@ -318,7 +317,7 @@ static void acceder_archivo(Simulador *s, unsigned segundo) {
         }
     }
     size_t accesos = s->metodo == 2 ? bloque_logico + 1 : s->metodo == 3 ? 2 : 1;
-    printf("\n[%us] ACCESO al archivo %d, posicion logica %zu bytes.\n",
+    printf("\n[%us] Acceso al archivo %d, posicion logica %zu bytes.\n",
            segundo, a->id, posicion);
     printf("  Bloque logico: %zu | Bloque fisico: %zu | Desplazamiento: %zu bytes\n",
            bloque_logico, bloque_fisico, desplazamiento);
@@ -334,7 +333,7 @@ static void acceder_archivo(Simulador *s, unsigned segundo) {
 static void estadisticas(const Simulador *s) {
     size_t libres = contar_libres(s);
     size_t ocupados = s->total_bloques - libres;
-    printf("\n========== ESTADISTICAS FINALES ==========\n");
+    printf("\nEstadisticas finales \n");
     printf("Uso del disco: %zu/%zu bloques (%.1f%%)\n",
            ocupados, s->total_bloques, 100.0 * (double)ocupados / (double)s->total_bloques);
     printf("Archivos creados: %zu\n", s->cantidad_archivos);
@@ -344,7 +343,7 @@ static void estadisticas(const Simulador *s) {
     printf("Promedio de accesos por busqueda: %.2f\n",
            s->accesos_realizados ? s->suma_accesos / (double)s->accesos_realizados : 0.0);
     imprimir_fragmentacion(s);
-    printf("=========================================\n");
+    printf("\n");
 }
 
 static void liberar_simulador(Simulador *s) {
@@ -369,7 +368,7 @@ int main(int argc, char **argv) {
     if (!configurar(&s)) return 1;
     srand((unsigned)time(NULL));
     printf("Inicia simulacion: creacion cada 2 s; desde t=30, eliminacion/acceso cada 5 s.\n");
-    if (pausa_ms != 1000) printf("MODO PRUEBA: cada segundo simulado dura 50 milisegundos reales.\n");
+    if (pausa_ms != 1000) printf("Modo prueba: cada segundo simulado dura 50 milisegundos reales.\n");
     printf("Presiona Ctrl+C para interrumpir.\n");
     for (unsigned segundo = 1; ; segundo++) {
         struct timespec pausa = {pausa_ms / 1000, (pausa_ms % 1000) * 1000000L};
